@@ -45,6 +45,10 @@
 
 👉 **[Угостить автора кофе на ЮMoney](https://yoomoney.ru/fundraise/1LP6PQKIMJN.261125)**
 
+### Другие проекты
+
+Загляните в наш общий каталог релизов: **[DiM-SoTiS/apps-catalog](https://github.com/DiM-SoTiS/apps-catalog)**
+
 ---
 
 ## English
@@ -71,3 +75,7 @@
 ### Support the Project
 
 👉 **[Support on YooMoney](https://yoomoney.ru/fundraise/1LP6PQKIMJN.261125)**
+
+### More Apps
+
+Explore our full releases catalog: **[DiM-SoTiS/apps-catalog](https://github.com/DiM-SoTiS/apps-catalog)**
