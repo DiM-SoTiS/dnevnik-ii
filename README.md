@@ -5,7 +5,17 @@
 ![Privacy](https://img.shields.io/badge/Privacy-100%25%20Offline-5B9BD5?style=flat-square)
 
 <p align="center">
-  <img src="assets/icon/app_icon.png" alt="Дневник ИИ" width="160" />
+  <img src="assets/icon/app_icon.png" alt="Дневник ИИ" width="140" />
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/feed_light_ru.png" alt="Лента (Светлая, RU)" width="210" />
+  &nbsp;
+  <img src="assets/screenshots/archive_dark_ru.png" alt="Архивариус (Тёмная, RU)" width="210" />
+  &nbsp;
+  <img src="assets/screenshots/settings_light_ru.png" alt="Настройки (RU/EN)" width="210" />
+  &nbsp;
+  <img src="assets/screenshots/feed_dark_en.png" alt="Feed (Dark, EN)" width="210" />
 </p>
 
 ---
