@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_strings.dart';
-import '../theme/app_theme.dart';
+import '../theme/diary_theme_tokens.dart';
+import 'glass_container.dart';
 
-/// Прокручиваемая по неделям горизонтальная полоса календаря (Пн–Вс).
-/// Свайп влево/вправо листает недели; повторный тап на активный день сбрасывает фильтр.
+/// Прокручиваемая по неделям горизонтальная полоса календаря в стеклянной капсуле.
 class WeekCalendarBar extends ConsumerStatefulWidget {
   final String? selectedDate;
   final Set<String> datesWithEntries;
@@ -23,7 +23,7 @@ class WeekCalendarBar extends ConsumerStatefulWidget {
 }
 
 class _WeekCalendarBarState extends ConsumerState<WeekCalendarBar> {
-  static const int _totalWeeks = 520; // ~10 лет истории
+  static const int _totalWeeks = 520;
   static const int _todayWeekIndex = _totalWeeks - 1;
 
   late final PageController _pageController;
@@ -86,24 +86,26 @@ class _WeekCalendarBarState extends ConsumerState<WeekCalendarBar> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
+    final t = context.tokens;
     final weekdays = ref.s.weekdays;
     final todayIso = _isoDate(DateTime.now());
 
-    return SizedBox(
-      height: 68,
-      child: PageView.builder(
-        controller: _pageController,
-        itemCount: _totalWeeks,
-        itemBuilder: (context, pageIndex) {
-          final weekOffset = pageIndex - _todayWeekIndex;
-          final weekMonday = _currentMonday.add(Duration(days: weekOffset * 7));
-          final days =
-              List.generate(7, (i) => weekMonday.add(Duration(days: i)));
+    return GlassContainer(
+      borderRadius: 20,
+      padding: const EdgeInsets.all(6),
+      child: SizedBox(
+        height: 58,
+        child: PageView.builder(
+          controller: _pageController,
+          itemCount: _totalWeeks,
+          itemBuilder: (context, pageIndex) {
+            final weekOffset = pageIndex - _todayWeekIndex;
+            final weekMonday =
+                _currentMonday.add(Duration(days: weekOffset * 7));
+            final days =
+                List.generate(7, (i) => weekMonday.add(Duration(days: i)));
 
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
+            return Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: List.generate(7, (index) {
                 final day = days[index];
@@ -115,7 +117,7 @@ class _WeekCalendarBarState extends ConsumerState<WeekCalendarBar> {
                     isSelected || (widget.selectedDate == null && isToday);
 
                 return Expanded(
-                  child: GestureDetector(
+                  child: PressableScale(
                     onTap: () {
                       if (isSelected) {
                         widget.onSelectDate(null);
@@ -123,72 +125,79 @@ class _WeekCalendarBarState extends ConsumerState<WeekCalendarBar> {
                         widget.onSelectDate(iso);
                       }
                     },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      margin: const EdgeInsets.symmetric(horizontal: 2),
-                      padding: const EdgeInsets.symmetric(vertical: 7),
-                      decoration: BoxDecoration(
-                        color: highlight ? p.accentCoral : Colors.transparent,
-                        borderRadius: BorderRadius.circular(14),
-                        boxShadow: highlight
-                            ? [
-                                BoxShadow(
-                                  color: p.accentCoral.withValues(alpha: 0.28),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            weekdays[index],
-                            maxLines: 1,
-                            softWrap: false,
-                            style: TextStyle(
-                              color: highlight
-                                  ? Colors.white.withValues(alpha: 0.9)
-                                  : p.textSecondary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          width: double.infinity,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          decoration: BoxDecoration(
+                            gradient: highlight ? t.coralGradient : null,
+                            borderRadius: BorderRadius.circular(14),
+                            boxShadow: highlight
+                                ? [
+                                    BoxShadow(
+                                      color: t.accentCoralStart
+                                          .withValues(alpha: 0.36),
+                                      blurRadius: 12,
+                                      blurStyle: BlurStyle.outer,
+                                    ),
+                                  ]
+                                : null,
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '${day.day}',
-                            maxLines: 1,
-                            softWrap: false,
-                            style: TextStyle(
-                              color: highlight ? Colors.white : p.textPrimary,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Container(
-                            width: 4,
-                            height: 4,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: hasEntry
-                                  ? (highlight
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                weekdays[index],
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  color: highlight
                                       ? Colors.white.withValues(alpha: 0.9)
-                                      : p.accentCoral)
-                                  : Colors.transparent,
-                            ),
+                                      : t.textSecondary,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${day.day}',
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  color:
+                                      highlight ? Colors.white : t.textPrimary,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 3),
+                        // Точка индикатора записи строго под капсулой дня
+                        Container(
+                          width: 4,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: hasEntry
+                                ? t.accentCoralStart
+                                : Colors.transparent,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 );
               }),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

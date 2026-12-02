@@ -6,40 +6,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_strings.dart';
 import '../repositories/diary_repository.dart';
-import '../theme/app_theme.dart';
+import '../theme/diary_theme_tokens.dart';
+import 'glass_container.dart';
 import 'spoiler_text.dart';
 
 /// Преобразует ISO-дату `YYYY-MM-DD` в человеческий формат (`30 ноября`).
 String formatHumanDate(String isoDate) {
-  final parts = isoDate.split('-');
-  if (parts.length != 3) return isoDate;
-  final year = int.tryParse(parts[0]);
-  final month = int.tryParse(parts[1]);
-  final day = int.tryParse(parts[2]);
-  if (year == null || month == null || day == null || month < 1 || month > 12) {
-    return isoDate;
-  }
-
-  const months = [
-    'января',
-    'февраля',
-    'марта',
-    'апреля',
-    'мая',
-    'июня',
-    'июля',
-    'августа',
-    'сентября',
-    'октября',
-    'ноября',
-    'декабря',
-  ];
-  final nowYear = DateTime.now().year;
-  final base = '$day ${months[month - 1]}';
-  return year == nowYear ? base : '$base $year';
+  return S(AppLang.ru).formatHumanDate(isoDate);
 }
 
-/// Премиальная карточка записи дневника (Editorial Bento Card).
+String _formatEntryTime(int timestampMs) {
+  final dt = DateTime.fromMillisecondsSinceEpoch(timestampMs);
+  final hh = dt.hour.toString().padLeft(2, '0');
+  final mm = dt.minute.toString().padLeft(2, '0');
+  return '$hh:$mm';
+}
+
+/// Стеклянная карточка записи дневника (GlassContainer, radius 20).
 class DiaryEntryCard extends ConsumerWidget {
   final DiaryEntry entry;
   final bool isAnalyzing;
@@ -60,57 +43,54 @@ class DiaryEntryCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = context.palette;
+    final t = context.tokens;
     final s = ref.s;
     final answersMap = entry.followUpAnswers;
 
-    return GestureDetector(
+    return PressableScale(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: p.cardSurface,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: isAnalyzing ? p.accentCoral.withValues(alpha: 0.6) : p.cardBorder,
-          ),
-          boxShadow: p.softShadow,
-        ),
+      child: GlassContainer(
+        borderRadius: 20,
+        padding: const EdgeInsets.all(16),
+        borderColor: isAnalyzing
+            ? t.accentCoralStart.withValues(alpha: 0.55)
+            : t.borderSubtle,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(p, s),
+            _buildHeader(t, s),
             if (entry.photoPaths.isNotEmpty) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               BentoPhotoGrid(
                 photoPaths: entry.photoPaths,
                 onPhotoTap: onPhotoTap,
               ),
             ],
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             SpoilerText(
               entry.bodyText,
               maxLines: 6,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: p.textPrimary,
+                color: t.textPrimary,
                 fontSize: 15,
-                height: 1.48,
+                fontWeight: FontWeight.w400,
+                height: 1.5,
               ),
             ),
             if (entry.tags.isNotEmpty) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: entry.tags.map((t) => DiaryTagPill(tag: t)).toList(),
+                children: entry.tags.map((tag) => DiaryTagPill(tag: tag)).toList(),
               ),
             ],
             if (entry.followUpQuestions.isNotEmpty) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               ...entry.followUpQuestions.map((q) {
                 final answers = answersMap[q.trim()] ?? const [];
-                return _buildQuestionBlock(p, q, answers);
+                return _buildReflectionBlock(t, q, answers);
               }),
             ],
           ],
@@ -119,64 +99,87 @@ class DiaryEntryCard extends ConsumerWidget {
     );
   }
 
-  Widget _buildHeader(AppPalette p, S s) {
+  Widget _buildHeader(DiaryTokens t, S s) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Text(
-            s.formatHumanDate(entry.date),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: p.textPrimary,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        if (isAnalyzing)
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                width: 13,
-                height: 13,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: p.accentCoral,
+              Text(
+                s.formatHumanDate(entry.date),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: t.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(height: 2),
               Text(
-                s.aiAnalyzing,
+                _formatEntryTime(entry.createdAt),
                 maxLines: 1,
                 softWrap: false,
                 style: TextStyle(
-                  color: p.accentCoral,
+                  color: t.textSecondary,
                   fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
             ],
+          ),
+        ),
+        if (isAnalyzing)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 13,
+                  height: 13,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: t.accentCoralStart,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  s.aiAnalyzing,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    color: t.accentCoralStart,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
           )
         else if (entry.mood != null && entry.mood!.isNotEmpty)
-          DiaryMoodBadge(mood: entry.mood!),
-        if (onDelete != null) ...[
-          const SizedBox(width: 4),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: DiaryMoodBadge(mood: entry.mood!),
+          ),
+        if (onDelete != null)
           SizedBox(
-            width: 28,
-            height: 28,
+            width: 44,
+            height: 44,
             child: PopupMenuButton<String>(
               padding: EdgeInsets.zero,
               icon: Icon(
                 Icons.more_vert_rounded,
-                size: 19,
-                color: p.textSecondary,
+                size: 20,
+                color: t.textSecondary,
               ),
-              color: p.cardSurface,
+              color: t.isDark ? const Color(0xFF141924) : const Color(0xFFFFFCF5),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: p.cardBorder),
+                side: BorderSide(color: t.borderSubtle),
               ),
               onSelected: (value) {
                 if (value == 'delete') onDelete?.call();
@@ -187,15 +190,18 @@ class DiaryEntryCard extends ConsumerWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.delete_outline_rounded,
-                          size: 18, color: p.danger),
+                      Icon(
+                        Icons.delete_outline_rounded,
+                        size: 18,
+                        color: t.statusError,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         s.deleteEntry,
                         maxLines: 1,
                         softWrap: false,
                         style: TextStyle(
-                          color: p.danger,
+                          color: t.statusError,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -205,42 +211,83 @@ class DiaryEntryCard extends ConsumerWidget {
               ],
             ),
           ),
-        ],
       ],
     );
   }
 
-  Widget _buildQuestionBlock(
-    AppPalette p,
+  Widget _buildReflectionBlock(
+    DiaryTokens t,
     String question,
     List<String> answers,
   ) {
+    final hasAnswers = answers.isNotEmpty;
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => onQuestionTap(entry, question),
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-            decoration: BoxDecoration(
-              color: p.questionBg,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: p.questionBorder),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+      padding: const EdgeInsets.only(top: 8),
+      child: PressableScale(
+        onTap: () => onQuestionTap(entry, question),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: hasAnswers ? t.aiBlockAnswerBg : t.aiBlockQuestionBg,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: t.borderSubtle),
+          ),
+          child: hasAnswers
+              ? IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        width: 3,
+                        decoration: BoxDecoration(
+                          color: t.accentCoralStart,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              question,
+                              style: TextStyle(
+                                color: t.textSecondary,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                                height: 1.35,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            ...answers.map(
+                              (ans) => Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: SpoilerText(
+                                  ans,
+                                  style: TextStyle(
+                                    color: t.textPrimary,
+                                    fontSize: 14,
+                                    height: 1.45,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Icon(
                         Icons.reply_rounded,
-                        color: p.questionIcon,
+                        color: t.accentCoralStart,
                         size: 16,
                       ),
                     ),
@@ -249,45 +296,73 @@ class DiaryEntryCard extends ConsumerWidget {
                       child: Text(
                         question,
                         style: TextStyle(
-                          color: p.questionText,
+                          color: t.textPrimary,
                           fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           height: 1.35,
                         ),
                       ),
                     ),
                   ],
                 ),
-                if (answers.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  ...answers.map(
-                    (ans) => Container(
-                      width: double.infinity,
-                      margin: const EdgeInsets.only(top: 4),
-                      padding: const EdgeInsets.only(left: 10),
-                      decoration: BoxDecoration(
-                        border: Border(
-                          left: BorderSide(
-                            color: p.accentCoral.withValues(alpha: 0.65),
-                            width: 2.5,
-                          ),
-                        ),
-                      ),
-                      child: SpoilerText(
-                        ans,
-                        style: TextStyle(
-                          color: p.textPrimary,
-                          fontSize: 13.5,
-                          height: 1.42,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
         ),
+      ),
+    );
+  }
+}
+
+/// Скелетон карточки для состояния загрузки (radius 20).
+class DiarySkeletonCard extends StatelessWidget {
+  const DiarySkeletonCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+
+    return GlassContainer(
+      borderRadius: 20,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _bar(t, width: 120, height: 18),
+              _bar(t, width: 84, height: 24, radius: 12),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _bar(t, width: double.infinity, height: 14),
+          const SizedBox(height: 8),
+          _bar(t, width: double.infinity, height: 14),
+          const SizedBox(height: 8),
+          _bar(t, width: 190, height: 14),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              _bar(t, width: 68, height: 24, radius: 12),
+              const SizedBox(width: 8),
+              _bar(t, width: 78, height: 24, radius: 12),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bar(
+    DiaryTokens t, {
+    required double width,
+    required double height,
+    double radius = 8,
+  }) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: t.surfaceSubtle,
+        borderRadius: BorderRadius.circular(radius),
       ),
     );
   }
@@ -300,24 +375,29 @@ class DiaryMoodBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
+    final t = context.tokens;
+    final labelColor =
+        t.isDark ? t.textPrimary.withValues(alpha: 0.92) : t.moodChipText;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: p.moodBg,
-        borderRadius: BorderRadius.circular(20),
+        color: t.moodChipBg,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.favorite_rounded, color: p.accentCoral, size: 13),
+          Icon(Icons.favorite_rounded, color: t.accentCoralStart, size: 13),
           const SizedBox(width: 5),
           Text(
             mood,
+            maxLines: 1,
+            softWrap: false,
             style: TextStyle(
-              color: p.moodText,
+              color: labelColor,
               fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -333,17 +413,19 @@ class DiaryTagPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
+    final t = context.tokens;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: p.tagBg,
-        borderRadius: BorderRadius.circular(20),
+        color: t.surfaceSubtle,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         '#$tag',
+        maxLines: 1,
+        softWrap: false,
         style: TextStyle(
-          color: p.tagText,
+          color: t.textSecondary,
           fontSize: 12,
           fontWeight: FontWeight.w500,
         ),
@@ -379,13 +461,13 @@ class _BentoPhotoGridState extends State<BentoPhotoGrid> {
     if (photoPaths.length == 1) {
       return AspectRatio(
         aspectRatio: 16 / 9,
-        child: _tile(context, 0, radius: 16),
+        child: _tile(context, 0, radius: 14),
       );
     }
 
     if (photoPaths.length == 2) {
       return SizedBox(
-        height: 150,
+        height: 148,
         child: Row(
           children: [
             Expanded(child: _tile(context, 0, radius: 14)),
@@ -402,13 +484,13 @@ class _BentoPhotoGridState extends State<BentoPhotoGrid> {
     return Column(
       children: [
         SizedBox(
-          height: 145,
+          height: 142,
           width: double.infinity,
-          child: _tile(context, 0, radius: 16),
+          child: _tile(context, 0, radius: 14),
         ),
         const SizedBox(height: 8),
         SizedBox(
-          height: 92,
+          height: 90,
           child: Row(
             children: List.generate(bottomCount, (i) {
               final idx = i + 1;
@@ -420,13 +502,13 @@ class _BentoPhotoGridState extends State<BentoPhotoGrid> {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      _tile(context, idx, radius: 14),
+                      _tile(context, idx, radius: 12),
                       if (isLast)
                         IgnorePointer(
                           child: Container(
                             decoration: BoxDecoration(
                               color: Colors.black.withValues(alpha: 0.45),
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             alignment: Alignment.center,
                             child: Text(
@@ -451,7 +533,7 @@ class _BentoPhotoGridState extends State<BentoPhotoGrid> {
   }
 
   Widget _tile(BuildContext context, int index, {required double radius}) {
-    final p = context.palette;
+    final t = context.tokens;
     final storedPath = widget.photoPaths[index];
     final isHidden =
         isHiddenPhotoPath(storedPath) && !_revealedIndexes.contains(index);
@@ -463,7 +545,7 @@ class _BentoPhotoGridState extends State<BentoPhotoGrid> {
       errorBuilder: (_, __, ___) => Center(
         child: Icon(
           Icons.broken_image_outlined,
-          color: p.textSecondary.withValues(alpha: 0.4),
+          color: t.textSecondary.withValues(alpha: 0.4),
           size: 26,
         ),
       ),
@@ -480,7 +562,7 @@ class _BentoPhotoGridState extends State<BentoPhotoGrid> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: Container(
-          color: p.inputFill,
+          color: t.surfaceSubtle,
           child: isHidden
               ? Stack(
                   fit: StackFit.expand,

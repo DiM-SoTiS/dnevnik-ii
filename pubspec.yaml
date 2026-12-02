@@ -1,7 +1,7 @@
 name: diary_app
 description: 100% Offline AI Personal Diary (Flutter + local llama.cpp/fllama)
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

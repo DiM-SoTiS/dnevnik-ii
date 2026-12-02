@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'diary_theme_tokens.dart';
+
+export 'diary_theme_tokens.dart';
+
 const String _kThemeModePrefKey = 'app_theme_mode';
 
 final themeModeProvider =
@@ -36,6 +40,16 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
       ThemeMode.system => 'system',
     };
     await prefs.setString(_kThemeModePrefKey, value);
+  }
+
+  /// Циклическое переключение: System -> Dark -> Light -> System
+  Future<void> cycleThemeMode() async {
+    final next = switch (state) {
+      ThemeMode.system => ThemeMode.dark,
+      ThemeMode.dark => ThemeMode.light,
+      ThemeMode.light => ThemeMode.system,
+    };
+    await setThemeMode(next);
   }
 }
 
@@ -98,61 +112,61 @@ class AppPalette extends ThemeExtension<AppPalette> {
   });
 
   static const light = AppPalette(
-    scaffoldBg: Color(0xFFF6F1E9),
-    cardSurface: Color(0xFFFFFDF9),
-    cardBorder: Color(0xFFEDE5D8),
-    cardShadow: Color(0x0F000000),
-    textPrimary: Color(0xFF231F1D),
-    textSecondary: Color(0xFF7A726B),
-    accentCoral: Color(0xFFE86F51),
-    accentSky: Color(0xFF5B9BD5),
+    scaffoldBg: Color(0xFFFDF8F0),
+    cardSurface: Color(0xFFFFFCF5),
+    cardBorder: Color.fromRGBO(30, 41, 59, 0.10),
+    cardShadow: Color.fromRGBO(30, 41, 59, 0.06),
+    textPrimary: Color(0xFF1E293B),
+    textSecondary: Color(0xFF64748B),
+    accentCoral: Color(0xFFF07452),
+    accentSky: Color(0xFF38BDF8),
     offlineBg: Color(0xFFEDF5EF),
     offlineAccent: Color(0xFF2E8B57),
-    moodBg: Color(0xFFFCECE7),
-    moodText: Color(0xFFC8553D),
-    tagBg: Color(0xFFEFE9DF),
-    tagText: Color(0xFF5E564F),
-    questionBg: Color(0xFFFDEEE4),
-    questionBorder: Color(0xFFF4DAC8),
-    questionText: Color(0xFF3D2E27),
-    questionIcon: Color(0xFF8C5A3C),
-    inputFill: Color(0xFFF6F1E9),
-    navBg: Color(0xE6FFFDF9),
-    danger: Color(0xFFD94848),
+    moodBg: Color.fromRGBO(240, 116, 82, 0.14),
+    moodText: Color(0xFFC2410C),
+    tagBg: Color.fromRGBO(30, 41, 59, 0.05),
+    tagText: Color(0xFF475569),
+    questionBg: Color.fromRGBO(254, 215, 170, 0.45),
+    questionBorder: Color.fromRGBO(30, 41, 59, 0.10),
+    questionText: Color(0xFF1E293B),
+    questionIcon: Color(0xFFC2410C),
+    inputFill: Color.fromRGBO(30, 41, 59, 0.05),
+    navBg: Color.fromRGBO(255, 252, 245, 0.78),
+    danger: Color(0xFFE11D48),
     warningBg: Color(0xFFFEF3C7),
     warningBorder: Color(0xFFF59E0B),
     warningText: Color(0xFF92400E),
-    spoilerBg: Color(0xFFE5DDD0),
-    spoilerDots: Color(0xFF9E9285),
+    spoilerBg: Color(0xFFE2E8F0),
+    spoilerDots: Color(0xFF64748B),
   );
 
   static const dark = AppPalette(
-    scaffoldBg: Color(0xFF141210),
-    cardSurface: Color(0xFF1F1C19),
-    cardBorder: Color(0xFF2E2925),
+    scaffoldBg: Color(0xFF080A0F),
+    cardSurface: Color(0xFF141924),
+    cardBorder: Color.fromRGBO(255, 255, 255, 0.12),
     cardShadow: Color(0x33000000),
-    textPrimary: Color(0xFFF5EFE6),
-    textSecondary: Color(0xFFA39A91),
-    accentCoral: Color(0xFFEB7B5E),
-    accentSky: Color(0xFF6AAAE4),
-    offlineBg: Color(0xFF182920),
+    textPrimary: Color(0xFFF8FAFC),
+    textSecondary: Color(0xFF94A3B8),
+    accentCoral: Color(0xFFFF7849),
+    accentSky: Color(0xFF38BDF8),
+    offlineBg: Color(0xFF122620),
     offlineAccent: Color(0xFF34D399),
-    moodBg: Color(0xFF2E221F),
-    moodText: Color(0xFFF29B82),
-    tagBg: Color(0xFF2A2521),
-    tagText: Color(0xFFC7BEB4),
-    questionBg: Color(0xFF2A211B),
-    questionBorder: Color(0xFF423228),
-    questionText: Color(0xFFF3DCC8),
-    questionIcon: Color(0xFFD99B72),
-    inputFill: Color(0xFF181512),
-    navBg: Color(0xE61F1C19),
-    danger: Color(0xFFF87171),
+    moodBg: Color.fromRGBO(255, 120, 73, 0.16),
+    moodText: Color(0xFFFCA5A5),
+    tagBg: Color.fromRGBO(255, 255, 255, 0.06),
+    tagText: Color(0xFFCBD5E1),
+    questionBg: Color.fromRGBO(168, 85, 247, 0.14),
+    questionBorder: Color.fromRGBO(255, 255, 255, 0.12),
+    questionText: Color(0xFFF8FAFC),
+    questionIcon: Color(0xFFC084FC),
+    inputFill: Color.fromRGBO(255, 255, 255, 0.06),
+    navBg: Color.fromRGBO(20, 25, 36, 0.68),
+    danger: Color(0xFFFB7185),
     warningBg: Color(0xFF2E2412),
     warningBorder: Color(0xFFB45309),
     warningText: Color(0xFFFDE68A),
-    spoilerBg: Color(0xFF332D27),
-    spoilerDots: Color(0xFF7D7268),
+    spoilerBg: Color(0xFF263042),
+    spoilerDots: Color(0xFF94A3B8),
   );
 
   List<BoxShadow> get softShadow => [
@@ -243,7 +257,10 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      extensions: [p],
+      extensions: [
+        p,
+        isLight ? DiaryTokens.light : DiaryTokens.dark,
+      ],
     );
   }
 }

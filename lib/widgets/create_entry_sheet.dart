@@ -15,11 +15,13 @@ import 'spoiler_text.dart';
 
 class CreateEntrySheet extends ConsumerStatefulWidget {
   final bool autoStartDictation;
+  final ImageSource? autoPickSource;
   final String? initialDate;
 
   const CreateEntrySheet({
     super.key,
     this.autoStartDictation = false,
+    this.autoPickSource,
     this.initialDate,
   });
 
@@ -47,6 +49,11 @@ class _CreateEntrySheetState extends ConsumerState<CreateEntrySheet> {
     super.initState();
     _textCtrl.addListener(_onTextChanged);
     _initSpeech();
+    if (widget.autoPickSource != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _pickPhoto(widget.autoPickSource!);
+      });
+    }
   }
 
   @override

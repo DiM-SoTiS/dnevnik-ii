@@ -299,6 +299,26 @@ class DiaryRepository {
     await db.delete(_table, where: 'id = ?', whereArgs: [id]);
   }
 
+  /// Мгновенный локальный поиск по базе SQLite без ИИ (текст, теги, настроение, дата).
+  Future<List<DiaryEntry>> searchEntriesByText(
+    String query, {
+    int limit = 50,
+  }) async {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return getFeed(limit: limit);
+
+    final db = await database;
+    final pattern = '%$q%';
+    final rows = await db.query(
+      _table,
+      where: 'search_text LIKE ? OR date LIKE ?',
+      whereArgs: [pattern, pattern],
+      orderBy: 'date DESC, created_at DESC',
+      limit: limit,
+    );
+    return rows.map(DiaryEntry.fromMap).toList();
+  }
+
   Future<List<DiaryEntryContext>> searchForArchive({
     String? query,
     String? dateFrom,

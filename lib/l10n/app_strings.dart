@@ -55,6 +55,37 @@ class S {
       ? const ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
       : const ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
+  List<String> get weekdaysFull => isRu
+      ? const [
+          'Понедельник', 'Вторник', 'Среда', 'Четверг',
+          'Пятница', 'Суббота', 'Воскресенье',
+        ]
+      : const [
+          'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+          'Friday', 'Saturday', 'Sunday',
+        ];
+
+  String formatTodaySubtitle(DateTime dt) {
+    final wd = weekdaysFull[dt.weekday - 1];
+    final m = monthsGenitive[dt.month - 1];
+    return isRu ? '$wd, ${dt.day} $m' : '$wd, $m ${dt.day}';
+  }
+
+  String get quickDictate => isRu ? 'Надиктовать' : 'Dictate';
+  String get quickPhoto => isRu ? 'Фото' : 'Photo';
+  String get quickCamera => isRu ? 'Камера' : 'Camera';
+  String get quickText => isRu ? 'Текст' : 'Text';
+  String get emptyGlassTitle =>
+      isRu ? 'Начните свой локальный дневник' : 'Start your local diary';
+  String get emptyGlassSubtitle => isRu
+      ? 'Надиктуйте мысль, добавьте фото или напишите пару строк — всё хранится только на вашем телефоне.'
+      : 'Dictate a thought, add a photo, or write a few lines — everything stays strictly on your device.';
+  String get searchHint => isRu
+      ? 'Поиск по записям, тегам, датам...'
+      : 'Search entries, tags, dates...';
+  String get searchEmpty =>
+      isRu ? 'По этому запросу ничего не найдено.' : 'No matching entries found.';
+
   List<String> get monthsFull => isRu
       ? const [
           'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
@@ -188,6 +219,23 @@ class S {
       ? 'Дневник полностью бесплатный, без рекламы, подписок и сбора данных. Если приложение помогает вам сохранять важные моменты — вы можете угостить автора кофе.'
       : 'AI Diary is 100% free with no ads, subscriptions, or tracking. If it helps you preserve your memories, you can buy the author a coffee.';
   String get donateBtn => isRu ? 'Поддержать донатом' : 'Buy me a coffee';
+  String get updateTitle =>
+      isRu ? 'Обновление приложения' : 'App Updates';
+  String currentVersionLabel(String v) =>
+      isRu ? 'Текущая версия: v$v' : 'Current version: v$v';
+  String get checkUpdatesBtn =>
+      isRu ? 'Проверить обновления' : 'Check for updates';
+  String get checkingUpdates =>
+      isRu ? 'Проверяю обновления...' : 'Checking for updates...';
+  String upToDateLabel(String v) =>
+      isRu ? 'У вас последняя версия (v$v)' : 'You are up to date (v$v)';
+  String updateAvailableLabel(String v) =>
+      isRu ? 'Доступна новая версия v$v!' : 'New version v$v available!';
+  String downloadUpdateBtn(String v) =>
+      isRu ? 'Скачать v$v (.apk)' : 'Download v$v (.apk)';
+  String get updateError => isRu
+      ? 'Не удалось проверить обновления. Проверьте интернет.'
+      : 'Could not check for updates. Please check your connection.';
 
   // Onboarding
   String get skip => isRu ? 'Пропустить' : 'Skip';

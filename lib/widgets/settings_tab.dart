@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_strings.dart';
+import '../services/app_update_service.dart';
 import '../services/local_llm_service.dart';
 import '../theme/app_theme.dart';
 
-class SettingsTab extends ConsumerWidget {
+class SettingsTab extends ConsumerStatefulWidget {
   final LocalLLMService? llm;
   final VoidCallback onOpenModelManager;
   final VoidCallback onExportBackup;
@@ -22,11 +24,51 @@ class SettingsTab extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsTab> createState() => _SettingsTabState();
+}
+
+class _SettingsTabState extends ConsumerState<SettingsTab> {
+  final _updateService = AppUpdateService();
+  bool _checkingUpdate = false;
+  AppUpdateInfo? _updateInfo;
+  String? _updateError;
+
+  Future<void> _checkUpdates() async {
+    setState(() {
+      _checkingUpdate = true;
+      _updateError = null;
+    });
+    try {
+      final info = await _updateService.checkForUpdate();
+      if (!mounted) return;
+      setState(() {
+        _updateInfo = info;
+        _checkingUpdate = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      final s = S(ref.read(appLanguageProvider));
+      setState(() {
+        _checkingUpdate = false;
+        _updateError = s.updateError;
+      });
+    }
+  }
+
+  Future<void> _downloadUpdate(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri != null && await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final p = context.palette;
     final themeMode = ref.watch(themeModeProvider);
     final lang = ref.watch(appLanguageProvider);
     final s = S(lang);
+    final llm = widget.llm;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
@@ -65,7 +107,7 @@ class SettingsTab extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       llm != null
-                          ? '${llm!.manifest.name} (v${llm!.manifest.version})'
+                          ? '${llm.manifest.name} (v${llm.manifest.version})'
                           : s.modelNotInstalled,
                       style: TextStyle(
                         color: p.textPrimary,
@@ -81,7 +123,7 @@ class SettingsTab extends ConsumerWidget {
                 width: double.infinity,
                 height: 46,
                 child: OutlinedButton(
-                  onPressed: onOpenModelManager,
+                  onPressed: widget.onOpenModelManager,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: p.accentCoral,
                     side: BorderSide(color: p.accentCoral),
@@ -121,7 +163,7 @@ class SettingsTab extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: onExportBackup,
+                      onPressed: widget.onExportBackup,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: p.offlineAccent,
                         side: BorderSide(color: p.offlineAccent),
@@ -154,7 +196,7 @@ class SettingsTab extends ConsumerWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: onRestoreBackup,
+                      onPressed: widget.onRestoreBackup,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: p.accentSky,
                         side: BorderSide(color: p.accentSky),
@@ -190,6 +232,8 @@ class SettingsTab extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 14),
+        _buildUpdateCard(p, s),
+        const SizedBox(height: 14),
         _card(
           p,
           borderColor: p.accentCoral.withValues(alpha: 0.35),
@@ -224,7 +268,7 @@ class SettingsTab extends ConsumerWidget {
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton.icon(
-                  onPressed: onDonateTap,
+                  onPressed: widget.onDonateTap,
                   icon: const Icon(Icons.coffee_outlined, size: 18),
                   label: Text(
                     s.donateBtn,
@@ -365,6 +409,133 @@ class SettingsTab extends ConsumerWidget {
             ),
           );
         }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildUpdateCard(AppPalette p, S s) {
+    final info = _updateInfo;
+    return _card(
+      p,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionTitle(p, s.updateTitle),
+          const SizedBox(height: 8),
+          Text(
+            s.currentVersionLabel(kAppVersion),
+            style: TextStyle(
+              color: p.textPrimary,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (_updateError != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _updateError!,
+              style: TextStyle(color: p.danger, fontSize: 13),
+            ),
+          ] else if (info != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(
+                  info.hasUpdate
+                      ? Icons.system_update_rounded
+                      : Icons.check_circle_outline_rounded,
+                  color: info.hasUpdate ? p.accentCoral : p.offlineAccent,
+                  size: 18,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    info.hasUpdate
+                        ? s.updateAvailableLabel(info.latestVersion)
+                        : s.upToDateLabel(info.currentVersion),
+                    style: TextStyle(
+                      color: info.hasUpdate ? p.accentCoral : p.offlineAccent,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 14),
+          if (info != null && info.hasUpdate)
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: ElevatedButton.icon(
+                onPressed: () => _downloadUpdate(info.downloadUrl),
+                icon: const Icon(Icons.download_rounded, size: 18),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    s.downloadUpdateBtn(info.latestVersion),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: p.accentCoral,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            )
+          else
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: OutlinedButton(
+                onPressed: _checkingUpdate ? null : _checkUpdates,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: p.accentCoral,
+                  side: BorderSide(color: p.accentCoral),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: _checkingUpdate
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 15,
+                            height: 15,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: p.accentCoral,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            s.checkingUpdates,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      )
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          s.checkUpdatesBtn,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+              ),
+            ),
+        ],
       ),
     );
   }
