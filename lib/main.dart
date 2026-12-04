@@ -15,7 +15,7 @@ import 'services/model_manager_service.dart';
 import 'theme/app_theme.dart';
 
 const String kManifestUrl =
-    'https://raw.githubusercontent.com/DiM-SoTiS/diary-models/main/models.json';
+    'https://raw.githubusercontent.com/88888x88888x88888-ops/diary-models/main/models.json';
 const String kDonateUrl = 'https://yoomoney.ru/fundraise/1LP6PQKIMJN.261125';
 
 void main() {

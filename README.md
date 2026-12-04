@@ -30,7 +30,7 @@
 
 ### Скачать
 
-👉 **[Скачать последний APK в разделе Releases](https://github.com/DiM-SoTiS/dnevnik-ii/releases/latest)**
+👉 **[Скачать последний APK в разделе Releases](https://github.com/88888x88888x88888-ops/dnevnik-ii/releases/latest)**
 
 ### Возможности
 
@@ -49,7 +49,7 @@
 
 ### Другие проекты
 
-Загляните в наш общий каталог релизов: **[DiM-SoTiS/apps-catalog](https://github.com/DiM-SoTiS/apps-catalog)**
+Загляните в наш общий каталог релизов: **[88888x88888x88888-ops/apps-catalog](https://github.com/88888x88888x88888-ops/apps-catalog)**
 
 ---
 
@@ -61,7 +61,7 @@
 
 ### Download
 
-👉 **[Download the latest APK from Releases](https://github.com/DiM-SoTiS/dnevnik-ii/releases/latest)**
+👉 **[Download the latest APK from Releases](https://github.com/88888x88888x88888-ops/dnevnik-ii/releases/latest)**
 
 ### Features
 
@@ -80,4 +80,4 @@
 
 ### More Apps
 
-Explore our full releases catalog: **[DiM-SoTiS/apps-catalog](https://github.com/DiM-SoTiS/apps-catalog)**
+Explore our full releases catalog: **[88888x88888x88888-ops/apps-catalog](https://github.com/88888x88888x88888-ops/apps-catalog)**

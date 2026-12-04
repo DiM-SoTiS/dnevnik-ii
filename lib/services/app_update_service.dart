@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 
 const String kAppVersion = '1.1.0';
-const String kGithubRepo = 'DiM-SoTiS/dnevnik-ii';
+const String kGithubRepo = '88888x88888x88888-ops/dnevnik-ii';
 
 class AppUpdateInfo {
   final bool hasUpdate;
